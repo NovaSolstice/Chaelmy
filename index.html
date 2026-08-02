@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件云端保险箱</title>
+    <style>
+        :root {
+            --bg: #f5f7fb;
+            --card-bg: #ffffff;
+            --primary: #4f6ef7;
+            --primary-hover: #3b54e0;
+            --text: #2c3e50;
+            --text-secondary: #7f8c9b;
+            --border: #e5e9f0;
+            --danger: #e74c3c;
+            --danger-hover: #c0392b;
+            --success: #27ae60;
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+            --radius: 16px;
+            --radius-sm: 10px;
+            --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 30px 16px;
+        }
+        .container {
+            width: 100%;
+            max-width: 780px;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+        .header .icon {
+            font-size: 44px;
+            margin-bottom: 6px;
+        }
+        .header h1 {
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            color: #1a1a2e;
+        }
+        .header p {
+            color: var(--text-secondary);
+            font-size: 13px;
+            margin-top: 4px;
+        }
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 24px 26px;
+            margin-bottom: 18px;
+            border: 1px solid var(--border);
+        }
+        .card-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .badge {
+            background: #eef2ff;
+            color: var(--primary);
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+        .upload-zone {
+            border: 2px dashed var(--border);
+            border-radius: var(--radius-sm);
+            padding: 36px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+            background: #fafbfc;
+        }
+        .upload-zone:hover,
+        .upload-zone.drag-over {
+            border-color: var(--primary);
+            background: #f5f7ff;
+            box-shadow: 0 0 0 6px rgba(79, 110, 247, 0.06);
+        }
+        .upload-zone .upload-icon {
+            font-size: 38px;
+            margin-bottom: 8px;
+        }
+        .upload-zone p {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+        .upload-zone .highlight {
+            color: var(--primary);
+            font-weight: 600;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+        #fileInput {
+            display: none;
+        }
+        .file-list {
+            list-style: none;
+            max-height: 380px;
+            overflow-y: auto;
+        }
+        .file-list::-webkit-scrollbar {
+            width: 5px;
+        }
+        .file-list::-webkit-scrollbar-thumb {
+            background: #dde1e8;
+            border-radius: 10px;
+        }
+        .file-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: var(--radius-sm);
+            transition: var(--transition);
+            border: 1px solid transparent;
+        }
+        .file-item:hover {
+            background: #f8f9fc;
+            border-color: var(--border);
+        }
+        .file-item+.file-item {
+            border-top: 1px solid #f2f3f7;
+        }
+        .file-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: #eef2ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        .file-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .file-name {
+            font-weight: 600;
+            font-size: 13px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .file-meta {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+        .file-actions {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: var(--transition);
+            white-space: nowrap;
+            font-family: inherit;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+        .btn-outline {
+            background: #fff;
+            border: 1.5px solid var(--border);
+            color: var(--text);
+        }
+        .btn-outline:hover {
+            background: #f8f9fc;
+            border-color: #ccd2db;
+        }
+        .btn-danger {
+            background: #fff;
+            border: 1.5px solid #fdd;
+            color: var(--danger);
+        }
+        .btn-danger:hover {
+            background: #fff5f5;
+            border-color: #fcc;
+        }
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+            border-radius: 6px;
+        }
+        .btn-xs {
+            padding: 4px 10px;
+            font-size: 11px;
+            border-radius: 5px;
+        }
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 28px 0;
+            color: var(--text-secondary);
+        }
+        .empty-state .empty-icon {
+            font-size: 44px;
+            opacity: 0.6;
+        }
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(80px);
+            background: #1e1e2e;
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 500;
+            z-index: 999;
+            opacity: 0;
+            transition: all 0.35s ease;
+            pointer-events: none;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        .toast.success {
+            background: var(--success);
+        }
+        .toast.error {
+            background: var(--danger);
+        }
+        .info-box {
+            background: #fefdf5;
+            border-color: #fef0c0;
+            font-size: 13px;
+            color: #6b5e3a;
+            line-height: 1.7;
+            border-radius: var(--radius-sm);
+            padding: 16px 18px;
+            border: 1px solid #fef0c0;
+        }
+        .info-box strong {
+            color: #5c4a1f;
+        }
+        @media (max-width: 600px) {
+            .card {
+                padding: 16px 14px;
+            }
+            .file-actions {
+                flex-direction: column;
+                gap: 4px;
+            }
+            .btn {
+                padding: 7px 10px;
+                font-size: 12px;
+            }
+            .toolbar {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="icon">☁️</div>
+            <h1>文件云端保险箱</h1>
+            <p>文件存储在浏览器中 · 导出/导入实现异地访问</p>
+        </div>
+
+        <div class="card">
+            <div class="card-title">📤 上传文件 <span class="badge">拖拽或点击</span></div>
+            <div class="upload-zone" id="uploadZone">
+                <div class="upload-icon">📁</div>
+                <p>将文件拖拽到此处，或 <span class="highlight">点击选择文件</span></p>
+                <p style="font-size:12px;margin-top:6px;">支持任意格式 · 单个文件建议不超过 500MB</p>
+            </div>
+            <input type="file" id="fileInput" multiple />
+        </div>
+
+        <div class="card">
+            <div class="card-title">📋 已存储的文件 <span class="badge" id="fileCount">0 个文件</span></div>
+            <div class="toolbar">
+                <button class="btn btn-outline btn-sm" id="exportBtn">📦 导出数据库</button>
+                <button class="btn btn-outline btn-sm" id="importBtn">📥 导入数据库</button>
+                <input type="file" id="importFileInput" accept=".json" style="display:none" />
+                <button class="btn btn-danger btn-sm" id="clearAllBtn">🗑️ 清空全部</button>
+            </div>
+            <div id="fileListContainer">
+                <ul class="file-list" id="fileList"></ul>
+                <div class="empty-state" id="emptyState">
+                    <div class="empty-icon">📭</div>
+                    <p style="margin-top:8px;">暂无文件，上传一些文件吧</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-box">
+            <strong>🌍 异地访问说明</strong><br>
+            文件存储在<strong>浏览器本地</strong>。要在另一台电脑访问：<br>
+            1️⃣ 点击 <strong>"导出数据库"</strong> 下载备份文件<br>
+            2️⃣ 将备份文件传到另一台电脑（微信/邮件/U盘）<br>
+            3️⃣ 在另一台电脑打开此页面，点击 <strong>"导入数据库"</strong> 恢复<br>
+            💡 也可将此页面保存到U盘，随身携带使用。
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        (function() {
+            const DB_NAME = 'FileVaultDB';
+            const DB_VERSION = 1;
+            const STORE_NAME = 'files';
+
+            function openDB() {
+                return new Promise((resolve, reject) => {
+                    const request = indexedDB.open(DB_NAME, DB_VERSION);
+                    request.onupgradeneeded = (event) => {
+                        const db = event.target.result;
+                        if (!db.objectStoreNames.contains(STORE_NAME)) {
+                            db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                        }
+                    };
+                    request.onsuccess = (event) => resolve(event.target.result);
+                    request.onerror = (event) => reject(event.target.error);
+                });
+            }
+
+            async function saveFile(fileObj) {
+                const db = await openDB();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(STORE_NAME, 'readwrite');
+                    const store = tx.objectStore(STORE_NAME);
+                    const request = store.put(fileObj);
+                    request.onsuccess = () => resolve();
+                    request.onerror = (e) => reject(e.target.error);
+                });
+            }
+
+            async function getAllFiles() {
+                const db = await openDB();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(STORE_NAME, 'readonly');
+                    const store = tx.objectStore(STORE_NAME);
+                    const request = store.getAll();
+                    request.onsuccess = () => resolve(request.result || []);
+                    request.onerror = (e) => reject(e.target.error);
+                });
+            }
+
+            async function getFileById(id) {
+                const db = await openDB();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(STORE_NAME, 'readonly');
+                    const store = tx.objectStore(STORE_NAME);
+                    const request = store.get(id);
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = (e) => reject(e.target.error);
+                });
+            }
+
+            async function deleteFileById(id) {
+                const db = await openDB();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(STORE_NAME, 'readwrite');
+                    const store = tx.objectStore(STORE_NAME);
+                    const request = store.delete(id);
+                    request.onsuccess = () => resolve();
+                    request.onerror = (e) => reject(e.target.error);
+                });
+            }
+
+            async function clearAllFiles() {
+                const db = await openDB();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(STORE_NAME, 'readwrite');
+                    const store = tx.objectStore(STORE_NAME);
+                    const request = store.clear();
+                    request.onsuccess = () => resolve();
+                    request.onerror = (e) => reject(e.target.error);
+                });
+            }
+
+            async function exportAllFiles() {
+                const files = await getAllFiles();
+                return {
+                    version: 1,
+                    exportedAt: new Date().toISOString(),
+                    fileCount: files.length,
+                    files: files,
+                };
+            }
+
+            async function importAllFiles(data) {
+                await clearAllFiles();
+                const db = await openDB();
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                const store = tx.objectStore(STORE_NAME);
+                for (const file of data.files) {
+                    store.put(file);
+                }
+                return new Promise((resolve, reject) => {
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = (e) => reject(e.target.error);
+                });
+            }
+
+            function formatSize(bytes) {
+                if (bytes === 0) return '0 B';
+                const k = 1024;
+                const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+
+            function formatDate(isoString) {
+                const d = new Date(isoString);
+                const pad = (n) => String(n).padStart(2, '0');
+                return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            }
+
+            function generateId() {
+                return 'file_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            }
+
+            let toastTimer;
+
+            function showToast(msg, type = '') {
+                const toast = document.getElementById('toast');
+                clearTimeout(toastTimer);
+                toast.textContent = msg;
+                toast.className = 'toast ' + type + ' show';
+                toastTimer = setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 2500);
+            }
+
+            const uploadZone = document.getElementById('uploadZone');
+            const fileInput = document.getElementById('fileInput');
+            const fileList = document.getElementById('fileList');
+            const emptyState = document.getElementById('emptyState');
+            const fileCountBadge = document.getElementById('fileCount');
+            const exportBtn = document.getElementById('exportBtn');
+            const importBtn = document.getElementById('importBtn');
+            const importFileInput = document.getElementById('importFileInput');
+            const clearAllBtn = document.getElementById('clearAllBtn');
+
+            async function renderFileList() {
+                const files = await getAllFiles();
+                fileList.innerHTML = '';
+
+                if (files.length === 0) {
+                    emptyState.style.display = 'block';
+                    fileList.style.display = 'none';
+                } else {
+                    emptyState.style.display = 'none';
+                    fileList.style.display = 'block';
+                    files.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+                    files.forEach(file => {
+                        const li = document.createElement('li');
+                        li.className = 'file-item';
+                        li.innerHTML = `
+                            <div class="file-icon">📄</div>
+                            <div class="file-info">
+                                <div class="file-name" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</div>
+                                <div class="file-meta">${formatSize(file.size)} · ${formatDate(file.createdAt)}</div>
+                            </div>
+                            <div class="file-actions">
+                                <button class="btn btn-outline btn-xs download-btn" data-id="${file.id}">⬇ 下载</button>
+                                <button class="btn btn-danger btn-xs delete-btn" data-id="${file.id}">🗑</button>
+                            </div>
+                        `;
+                        fileList.appendChild(li);
+                    });
+
+                    document.querySelectorAll('.download-btn').forEach(btn => {
+                        btn.addEventListener('click', async (e) => {
+                            await downloadFile(e.target.dataset.id);
+                        });
+                    });
+                    document.querySelectorAll('.delete-btn').forEach(btn => {
+                        btn.addEventListener('click', async (e) => {
+                            await deleteFile(e.target.dataset.id);
+                        });
+                    });
+                }
+                fileCountBadge.textContent = files.length + ' 个文件';
+            }
+
+            function escapeHtml(str) {
+                const div = document.createElement('div');
+                div.textContent = str;
+                return div.innerHTML;
+            }
+
+            async function addFiles(fileObjects) {
+                for (const file of fileObjects) {
+                    await saveFile({
+                        id: generateId(),
+                        name: file.name,
+                        size: file.size,
+                        type: file.type,
+                        data: file.data,
+                        createdAt: new Date().toISOString(),
+                    });
+                }
+                await renderFileList();
+                showToast(`成功添加 ${fileObjects.length} 个文件`, 'success');
+            }
+
+            async function downloadFile(id) {
+                const file = await getFileById(id);
+                if (!file) { showToast('文件未找到', 'error'); return; }
+                const byteChars = atob(file.data);
+                const byteNums = new Array(byteChars.length);
+                for (let i = 0; i < byteChars.length; i++) {
+                    byteNums[i] = byteChars.charCodeAt(i);
+                }
+                const byteArr = new Uint8Array(byteNums);
+                const blob = new Blob([byteArr], { type: file.type || 'application/octet-stream' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = file.name;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('下载开始: ' + file.name, 'success');
+            }
+
+            async function deleteFile(id) {
+                if (!confirm('确定要删除这个文件吗？此操作不可恢复。')) return;
+                await deleteFileById(id);
+                await renderFileList();
+                showToast('文件已删除', '');
+            }
+
+            function handleFiles(fileListInput) {
+                const files = Array.from(fileListInput);
+                if (files.length === 0) return;
+                const readers = [];
+                const results = [];
+
+                files.forEach(file => {
+                    if (file.size > 500 * 1024 * 1024) {
+                        showToast(`文件 "${file.name}" 超过 500MB，已跳过`, 'error');
+                        return;
+                    }
+                    const reader = new FileReader();
+                    const promise = new Promise((resolve, reject) => {
+                        reader.onload = (e) => {
+                            results.push({
+                                name: file.name,
+                                size: file.size,
+                                type: file.type,
+                                data: e.target.result.split(',')[1],
+                            });
+                            resolve();
+                        };
+                        reader.onerror = reject;
+                    });
+                    reader.readAsDataURL(file);
+                    readers.push(promise);
+                });
+
+                Promise.all(readers).then(() => {
+                    if (results.length > 0) addFiles(results);
+                }).catch(() => {
+                    showToast('部分文件读取失败', 'error');
+                });
+            }
+
+            uploadZone.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+            uploadZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadZone.classList.add('drag-over');
+            });
+            uploadZone.addEventListener('dragleave', () => {
+                uploadZone.classList.remove('drag-over');
+            });
+            uploadZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadZone.classList.remove('drag-over');
+                handleFiles(e.dataTransfer.files);
+            });
+
+            document.addEventListener('dragover', (e) => e.preventDefault());
+            document.addEventListener('drop', (e) => {
+                e.preventDefault();
+                if (e.target.closest('.upload-zone')) return;
+                handleFiles(e.dataTransfer.files);
+            });
+
+            exportBtn.addEventListener('click', async () => {
+                const data = await exportAllFiles();
+                const jsonStr = JSON.stringify(data, null, 2);
+                const blob = new Blob([jsonStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+                a.download = `文件保险箱备份_${timestamp}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast(`数据库已导出 (${data.fileCount} 个文件)`, 'success');
+            });
+
+            importBtn.addEventListener('click', () => importFileInput.click());
+            importFileInput.addEventListener('change', async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                try {
+                    const text = await file.text();
+                    const data = JSON.parse(text);
+                    if (!data.files || !Array.isArray(data.files)) {
+                        throw new Error('无效的数据库文件格式');
+                    }
+                    if (!confirm(`即将导入 ${data.files.length} 个文件。\n⚠️ 当前所有文件将被覆盖，确定继续？`)) return;
+                    await importAllFiles(data);
+                    await renderFileList();
+                    showToast(`成功导入 ${data.files.length} 个文件`, 'success');
+                } catch (err) {
+                    showToast('导入失败：' + err.message, 'error');
+                }
+                importFileInput.value = '';
+            });
+
+            clearAllBtn.addEventListener('click', async () => {
+                if (!confirm('确定要清空所有存储的文件吗？\n⚠️ 此操作不可恢复！建议先导出备份。')) return;
+                await clearAllFiles();
+                await renderFileList();
+                showToast('所有文件已清空', '');
+            });
+
+            async function init() {
+                try {
+                    await openDB();
+                    await renderFileList();
+                } catch (err) {
+                    console.error('IndexedDB 初始化失败:', err);
+                    showToast('浏览器不支持 IndexedDB，请使用现代浏览器', 'error');
+                }
+            }
+
+            init();
+        })();
+    </script>
+</body>
+</html>
